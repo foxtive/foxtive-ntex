@@ -3,7 +3,7 @@ use foxtive::prelude::{AppMessage, AppResult};
 use jsonwebtoken::{DecodingKey, TokenData, Validation, decode};
 use ntex::http::Payload;
 use ntex::http::header;
-use ntex::web::{FromRequest, HttpRequest};
+use ntex::web::{FromRequest, HttpRequest, State};
 use serde::de::DeserializeOwned;
 use tracing::{debug, error};
 
@@ -63,10 +63,14 @@ impl From<&str> for JwtAuthToken {
     }
 }
 
-impl<Err> FromRequest<Err> for JwtAuthToken {
+impl<St: State> FromRequest<St> for JwtAuthToken {
     type Error = HttpError;
 
-    async fn from_request(req: &HttpRequest, _payload: &mut Payload) -> Result<Self, Self::Error> {
+    async fn from_request(
+        _: &St,
+        req: &HttpRequest,
+        _payload: &mut Payload,
+    ) -> Result<Self, Self::Error> {
         let token = req
             .headers()
             .get(header::AUTHORIZATION)
@@ -134,8 +138,9 @@ mod tests {
 
         let req = jwt_req_with_header(&jwt);
         let mut payload = Payload::None;
+        let st = ();
 
-        let token = <JwtAuthToken as FromRequest<HttpError>>::from_request(&req, &mut payload)
+        let token = <JwtAuthToken as FromRequest<()>>::from_request(&st, &req, &mut payload)
             .await
             .unwrap();
         assert_eq!(token.token(), jwt);
@@ -150,8 +155,8 @@ mod tests {
     async fn test_extractor_missing_header() {
         let req = TestRequest::default().to_http_request();
         let mut payload = Payload::None;
-        let token =
-            <JwtAuthToken as FromRequest<HttpError>>::from_request(&req, &mut payload).await;
+        let st = ();
+        let token = <JwtAuthToken as FromRequest<()>>::from_request(&st, &req, &mut payload).await;
         assert!(token.is_err());
     }
 
@@ -161,8 +166,8 @@ mod tests {
             .header(header::AUTHORIZATION, "BAD")
             .to_http_request();
         let mut payload = Payload::None;
-        let token =
-            <JwtAuthToken as FromRequest<HttpError>>::from_request(&req, &mut payload).await;
+        let st = ();
+        let token = <JwtAuthToken as FromRequest<()>>::from_request(&st, &req, &mut payload).await;
         assert!(token.is_err());
     }
 

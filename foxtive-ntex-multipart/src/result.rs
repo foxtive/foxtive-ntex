@@ -1,7 +1,7 @@
 use crate::file_validator::InputError;
 use foxtive::StatusCode;
 use foxtive::helpers::time::current_timestamp;
-use ntex::web::{HttpRequest, HttpResponse, WebResponseError};
+use ntex::web::{DefaultError, HttpResponse, WebResponseError};
 use serde_json::json;
 use std::io::Error;
 use thiserror::Error;
@@ -112,8 +112,8 @@ impl From<Error> for MultipartError {
     }
 }
 
-impl WebResponseError for MultipartError {
-    fn status_code(&self) -> StatusCode {
+impl MultipartError {
+    pub fn status_code(&self) -> StatusCode {
         match self {
             MultipartError::IoError(_) => StatusCode::INTERNAL_SERVER_ERROR,
             MultipartError::NoFile
@@ -127,8 +127,10 @@ impl WebResponseError for MultipartError {
             | MultipartError::PayloadTooLarge { .. } => StatusCode::BAD_REQUEST,
         }
     }
+}
 
-    fn error_response(&self, _: &HttpRequest) -> HttpResponse {
+impl<St> WebResponseError<St, DefaultError> for MultipartError {
+    fn error_response(&self, _: &St) -> HttpResponse {
         match self {
             MultipartError::NoFile => send_response(self.status_code(), "No file(s) were uploaded"),
             MultipartError::IoError(_) => {
@@ -178,7 +180,7 @@ fn send_response(status_code: StatusCode, message: &str) -> HttpResponse {
         _ => "017",
     };
 
-    HttpResponse::build(status_code).json(&json!({
+    HttpResponse::builder(status_code).json(&json!({
         "success": false,
         "message": message,
         "code": code,

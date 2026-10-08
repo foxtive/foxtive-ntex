@@ -154,11 +154,11 @@ pub struct ServerBuilder {
     #[allow(clippy::type_complexity)]
     /// Complete replacement for route_factory — receives raw `ServiceConfig`.
     /// When set, `route_factory` is ignored.
-    pub(crate) configure_fn: Option<Arc<dyn Fn(&mut ServiceConfig) + Send + Sync>>,
+    pub(crate) configure_fn: Option<Arc<dyn Fn(&mut ServiceConfig<()>) + Send + Sync>>,
 
     #[allow(clippy::type_complexity)]
     /// Additive raw ntex configure callbacks, called after route registration.
-    pub(crate) raw_configures: Vec<Arc<dyn Fn(&mut ServiceConfig) + Send + Sync>>,
+    pub(crate) raw_configures: Vec<Arc<dyn Fn(&mut ServiceConfig<()>) + Send + Sync>>,
 
     pub(crate) on_shutdown: Option<ShutdownSignalHandler>,
 
@@ -187,6 +187,9 @@ pub struct ServerBuilder {
     /// Rustls TLS configuration (requires the `rustls` feature).
     #[cfg(feature = "rustls")]
     pub(crate) tls_rustls: Option<std::sync::Arc<rustls::ServerConfig>>,
+
+    /// Whether to install a structured panic hook with backtrace logging.
+    pub(crate) panic_hook: bool,
 }
 
 impl ServerBuilder {
@@ -228,6 +231,7 @@ impl ServerBuilder {
             tls_openssl: None,
             #[cfg(feature = "rustls")]
             tls_rustls: None,
+            panic_hook: false,
         }
     }
 
@@ -241,6 +245,30 @@ impl ServerBuilder {
         Self::create(host, port, app).static_config(config)
     }
 
+    /// Set the tracing configuration.
+    ///
+    /// # Deprecated
+    /// Use `AppBuilder::tracing()` instead for builder-level initialization.
+    /// This enables tracing earlier in the application lifecycle and provides
+    /// better fail-fast behavior.
+    ///
+    /// # Example (New Pattern)
+    /// ```rust,no_run
+    /// use foxtive::App;
+    /// use foxtive::setup::trace::Tracing;
+    ///
+    /// # async fn example() -> foxtive::results::AppResult<()> {
+    /// let app = App::builder("MyApp", "MYAPP")
+    ///     .tracing(Tracing::default())
+    ///     .build()
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[deprecated(
+        since = "1.4.0",
+        note = "Use AppBuilder::tracing() instead for builder-level initialization"
+    )]
     pub fn tracing(mut self, config: Tracing) -> Self {
         self.tracing = Some(config);
         self
@@ -388,7 +416,7 @@ impl ServerBuilder {
     /// ```
     pub fn configure<F>(mut self, f: F) -> Self
     where
-        F: Fn(&mut ServiceConfig) + Send + Sync + 'static,
+        F: Fn(&mut ServiceConfig<()>) + Send + Sync + 'static,
     {
         self.configure_fn = Some(Arc::new(f));
         self
@@ -421,7 +449,7 @@ impl ServerBuilder {
     /// ```
     pub fn raw_configure<F>(mut self, f: F) -> Self
     where
-        F: Fn(&mut ServiceConfig) + Send + Sync + 'static,
+        F: Fn(&mut ServiceConfig<()>) + Send + Sync + 'static,
     {
         self.raw_configures.push(Arc::new(f));
         self
@@ -480,6 +508,29 @@ impl ServerBuilder {
     #[cfg(feature = "rustls")]
     pub fn tls_rustls(mut self, config: std::sync::Arc<rustls::ServerConfig>) -> Self {
         self.tls_rustls = Some(config);
+        self
+    }
+
+    /// Enable structured panic logging with backtrace in debug mode.
+    ///
+    /// When enabled, panics will be logged with structured information including
+    /// the panic message, location, and a backtrace (in debug builds).
+    ///
+    /// # Example
+    /// ```rust,no_run
+    /// use foxtive_ntex::http::server::ServerBuilder;
+    /// use foxtive::App;
+    /// use std::sync::Arc;
+    ///
+    /// # async fn example(app: Arc<App>) {
+    /// ServerBuilder::create("0.0.0.0", 8080, app)
+    ///     .panic_hook(true)
+    ///     .run()
+    ///     .await;
+    /// # }
+    /// ```
+    pub fn panic_hook(mut self, enable: bool) -> Self {
+        self.panic_hook = enable;
         self
     }
 

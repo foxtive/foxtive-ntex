@@ -1,8 +1,7 @@
 use crate::error::HttpError;
 use foxtive::prelude::AppMessage;
-use ntex::http::StatusCode;
 use ntex::http::error::BlockingError;
-use ntex::web::{HttpRequest, HttpResponse, WebResponseError};
+use ntex::web::{DefaultError, HttpResponse, WebResponseError};
 use std::fmt::{Display, Formatter};
 use thiserror::Error;
 
@@ -25,12 +24,8 @@ impl Display for ResponseError {
     }
 }
 
-impl WebResponseError for ResponseError {
-    fn status_code(&self) -> StatusCode {
-        helpers::make_status_code(&self.error)
-    }
-
-    fn error_response(&self, _: &HttpRequest) -> HttpResponse {
+impl<St> WebResponseError<St, DefaultError> for ResponseError {
+    fn error_response(&self, _: &St) -> HttpResponse {
         helpers::make_response(&self.error)
     }
 }
@@ -59,11 +54,6 @@ pub mod helpers {
     use crate::http::responder::Responder;
     use ntex::http::StatusCode;
     use ntex::web::HttpResponse;
-
-    pub fn make_status_code(err: &HttpError) -> StatusCode {
-        use ntex::web::WebResponseError;
-        err.status_code()
-    }
 
     pub fn make_response(err: &HttpError) -> HttpResponse {
         crate::error::helpers::make_http_error_response(err)

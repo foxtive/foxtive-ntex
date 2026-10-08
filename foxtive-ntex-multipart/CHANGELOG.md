@@ -2,6 +2,12 @@
 
 ------
 
+### 1.1.0
+
+* feat(ntex): add support for ntex v4
+* refactor(error): move `status_code()` from `WebResponseError` trait to inherent method on `MultipartError`
+* refactor(extractor): update `FromRequest` impl to accept state parameter per ntex v4 API
+
 ### 1.0.1
 
 * chore: compatibility release for foxtive-ntex 1.1.0

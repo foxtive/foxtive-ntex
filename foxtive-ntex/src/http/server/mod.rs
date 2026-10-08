@@ -11,19 +11,12 @@ use crate::http::shutdown::ShutdownSignal;
 use crate::setup::{CustomStateBuilder, NtexSetup, build_app_state};
 use foxtive::App;
 use foxtive::prelude::{AppMessage, AppResult};
-use foxtive::setup::load_environment_variables;
-use foxtive::setup::trace::Tracing;
 use ntex::io::IoConfig;
+use ntex::web::WebAppConfig;
 use ntex::{SharedCfg, web};
 use std::future::Future;
 use std::sync::Arc;
 use tracing::{debug, error};
-
-pub fn init_bootstrap(service: &str, config: Tracing) -> AppResult<()> {
-    foxtive::setup::trace::init_tracing(config)?;
-    load_environment_variables(service);
-    Ok(())
-}
 
 pub async fn start_ntex_server<Callback, Fut>(
     builder: ServerBuilder,
@@ -38,7 +31,12 @@ where
     if !builder.has_started_bootstrap {
         let t_config = builder.tracing.unwrap_or_default();
         debug!("Starting bootstrap");
-        init_bootstrap(app.app_name(), t_config)?;
+        foxtive::setup::trace::init_tracing(t_config)?;
+    }
+
+    // Install panic hook if enabled
+    if builder.panic_hook {
+        foxtive::setup::panic::install(app.env());
     }
 
     debug!("Creating ntex app state");
@@ -97,17 +95,28 @@ where
     let shared_config = SharedCfg::new("WEB").add(
         IoConfig::new()
             .set_keepalive_timeout(builder.keep_alive)
-            .set_connect_timeout(builder.client_timeout)
-            .set_disconnect_timeout(builder.client_disconnect),
+            .set_connect_timeout(builder.client_timeout),
     );
 
     let app_for_server = app.clone();
-    let server = web::HttpServer::new(async move || {
+    let server = web::HttpServer::new(async move |_| {
+        let web_config = WebAppConfig::new()
+            .set_state(app_for_server.clone())
+            .set_state(ntex_json_config.clone())
+            .set_state(app_state.clone())
+            .set_state(body_config.clone());
+
         let app = web::App::new()
-            .state(app_for_server.clone())
-            .state(ntex_json_config.clone())
-            .state(app_state.clone())
-            .state(body_config.clone())
+            .with_config(web_config)
+            .middleware(setup_logger(&builder.logger_exclude_paths))
+            .middleware(
+                setup_cors(
+                    app_state.allowed_origins.clone(),
+                    app_state.allowed_methods.clone(),
+                    &builder.allowed_cors_headers,
+                )
+                .build(),
+            )
             .configure(|cfg| {
                 // configure() takes full control; otherwise fall back to route_factory
                 if let Some(ref f) = configure_fn {
@@ -121,15 +130,6 @@ where
                     f(cfg);
                 }
             })
-            .middleware(setup_logger(&builder.logger_exclude_paths))
-            .middleware(
-                setup_cors(
-                    app_state.allowed_origins.clone(),
-                    app_state.allowed_methods.clone(),
-                    &builder.allowed_cors_headers,
-                )
-                .finish(),
-            )
             .default_service(ntex_default_service());
 
         if cfg!(feature = "static") {
@@ -144,12 +144,10 @@ where
 
         app
     })
-    .config(shared_config)
     .backlog(builder.backlog)
     .workers(builder.workers)
-    .maxconn(builder.max_connections)
-    .maxconnrate(builder.max_connections_rate)
-    .bind((builder.host, builder.port))?
+    .max_connections(builder.max_connections)
+    .bind((builder.host, builder.port), shared_config)?
     .run();
 
     let srv = server.clone();

@@ -25,7 +25,7 @@ pub use crate::error::HttpError;
 
 pub type HttpResult = Result<ntex::web::HttpResponse, HttpError>;
 
-pub type HttpHandler = fn(cfg: &mut ServiceConfig);
+pub type HttpHandler = fn(cfg: &mut ServiceConfig<()>);
 
 pub trait IntoAppResult<T> {
     fn into_app_result(self) -> AppResult<T>;

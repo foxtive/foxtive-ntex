@@ -11,7 +11,7 @@ use tracing::info;
 
 pub struct Controller {
     pub path: String,
-    pub handler: fn(cfg: &mut ServiceConfig),
+    pub handler: fn(cfg: &mut ServiceConfig<()>),
 }
 
 pub struct Route {
@@ -21,7 +21,7 @@ pub struct Route {
 }
 
 pub fn register_routes(
-    config: &mut ServiceConfig,
+    config: &mut ServiceConfig<()>,
     routes: Vec<Route>,
     health_check_path: Option<&str>,
 ) {
@@ -108,14 +108,14 @@ pub fn setup_cors(
         .max_age(3600)
 }
 
-pub fn ntex_default_service() -> NtexRoute {
+pub fn ntex_default_service() -> NtexRoute<()> {
     web::to(|| async {
         Responder::message("Requested Resource(s) Not Found", ResponseCode::NotFound)
     })
 }
 
 impl Controller {
-    pub fn new(path: impl Into<String>, handler: fn(cfg: &mut ServiceConfig)) -> Self {
+    pub fn new(path: impl Into<String>, handler: fn(cfg: &mut ServiceConfig<()>)) -> Self {
         Controller {
             path: path.into(),
             handler,

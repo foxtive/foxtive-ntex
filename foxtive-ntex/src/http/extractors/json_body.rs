@@ -3,7 +3,7 @@ use crate::http::server::BodyConfig;
 use foxtive::prelude::AppMessage;
 use ntex::http::Payload;
 use ntex::util::BytesMut;
-use ntex::web::{FromRequest, HttpRequest};
+use ntex::web::{FromRequest, HttpRequest, State};
 use serde::de::DeserializeOwned;
 use std::ops;
 
@@ -29,10 +29,11 @@ impl<T: DeserializeOwned> ops::DerefMut for JsonBody<T> {
     }
 }
 
-impl<T: DeserializeOwned, Err> FromRequest<Err> for JsonBody<T> {
+impl<T: DeserializeOwned, St: State> FromRequest<St> for JsonBody<T> {
     type Error = HttpError;
 
     async fn from_request(
+        _: &St,
         req: &HttpRequest,
         payload: &mut Payload,
     ) -> Result<JsonBody<T>, Self::Error> {

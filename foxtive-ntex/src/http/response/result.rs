@@ -53,7 +53,6 @@ mod tests {
     use crate::enums::ResponseCode;
     use foxtive::prelude::AppResult;
     use ntex::http::StatusCode;
-    use ntex::web::WebResponseError;
     use serde_json::json;
 
     #[test]

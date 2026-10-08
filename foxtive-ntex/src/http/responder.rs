@@ -95,12 +95,12 @@ impl Responder {
     pub fn redirect(url: &'static str) -> Response {
         HttpResponse::Found()
             .header(ntex::http::header::LOCATION, url)
-            .finish()
+            .build()
             .into_body()
     }
 
     fn make_response<T: Serialize>(data: T, status: StatusCode) -> Response {
-        HttpResponse::build(status).json(&data)
+        HttpResponse::builder(status).json(&data)
     }
 }
 

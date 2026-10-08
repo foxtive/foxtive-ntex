@@ -5,7 +5,7 @@ use foxtive_ntex_multipart::{ErrorMessage as MultipartErrorMessage, MultipartErr
 use ntex::http::StatusCode;
 use ntex::http::error::PayloadError;
 use ntex::web::error::{BlockingError, JsonError};
-use ntex::web::{HttpRequest, HttpResponse, WebResponseError};
+use ntex::web::{DefaultError, HttpResponse, WebResponseError};
 use std::string::FromUtf8Error;
 use thiserror::Error;
 use tokio::task::JoinError;
@@ -49,8 +49,8 @@ impl From<BlockingError<AppMessage>> for HttpError {
     }
 }
 
-impl WebResponseError for HttpError {
-    fn status_code(&self) -> StatusCode {
+impl HttpError {
+    pub fn status_code(&self) -> StatusCode {
         match self {
             HttpError::AppMessage(m) => m.status_code(),
             #[cfg(feature = "validator")]
@@ -70,8 +70,10 @@ impl WebResponseError for HttpError {
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
+}
 
-    fn error_response(&self, _: &HttpRequest) -> HttpResponse {
+impl<St> WebResponseError<St, DefaultError> for HttpError {
+    fn error_response(&self, _: &St) -> HttpResponse {
         make_http_error_response(self)
     }
 }

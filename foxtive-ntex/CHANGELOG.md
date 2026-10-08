@@ -2,6 +2,56 @@
 
 ------
 
+### 1.3.0 (2026-10-07)
+
+* **BREAKING** fix(server): remove call to `foxtive::setup::load_environment_variables()` which is now crate-private in foxtive 1.4.0
+* **BREAKING** bump(foxtive): to version 1.4.1
+* feat(server): add `ServerBuilder::panic_hook(bool)` for structured panic logging with backtrace support
+* feat(export): re-export `ScopedEnv`, `App`, `AppBuilder`, and `Arc` from foxtive for convenience
+* deprecate(server): `ServerBuilder::tracing()` - use `AppBuilder::tracing()` instead for builder-level initialization
+* deprecate(server): `init_bootstrap()` - use `AppBuilder::tracing()` and `AppBuilder::env_files()` instead
+* refactor(server): directly call `foxtive::setup::trace::init_tracing()` instead of deprecated `init_bootstrap()`
+* docs(lib): add re-exports section for better ergonomics
+
+#### Migration Guide
+
+**Before (v1.3.x):**
+```rust
+let app = App::builder("MyApp", "MYAPP")
+    .environment(Environment::Development)
+    .build()
+    .await?;
+
+ServerBuilder::create("0.0.0.0", 8080, app)
+    .tracing(Tracing::default())
+    .run()
+    .await?;
+```
+
+**After (v1.3.0):**
+```rust
+// Initialize tracing and env files at the builder level
+let app = App::builder("MyApp", "MYAPP")
+    .tracing(Tracing::default())
+    .env_files([".env"])
+    .environment(Environment::Development)
+    .build()
+    .await?;
+
+// Server no longer handles tracing/env initialization
+ServerBuilder::create("0.0.0.0", 8080, app)
+    .panic_hook(true)  // Optional: enable structured panic logging
+    .run()
+    .await?;
+```
+
+**Key Changes:**
+1. Use `AppBuilder::tracing()` instead of `ServerBuilder::tracing()` for earlier tracing initialization
+2. Use `AppBuilder::env_files()` for fail-fast `.env` loading (replaces automatic env loading)
+3. Use `App::load_env_files()` for explicit env file loading with `ScopedEnv` return
+4. New `ServerBuilder::panic_hook()` enables structured panic logging with backtrace support
+5. Access `ScopedEnv` via `foxtive_ntex::ScopedEnv` for prefix-bound env-var reading
+
 ### 1.2.0
 
 * bump(crates): to their latest min versions

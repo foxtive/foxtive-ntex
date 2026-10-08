@@ -4,7 +4,7 @@ use foxtive::enums::AppMessage;
 use foxtive::results::AppResult;
 use ntex::http::Payload;
 use ntex::util::BytesMut;
-use ntex::web::{FromRequest, HttpRequest};
+use ntex::web::{FromRequest, HttpRequest, State};
 use tracing::debug;
 
 /// Extractor for reading the request body as raw bytes (Vec<u8>).
@@ -62,10 +62,10 @@ impl From<&[u8]> for ByteBody {
     }
 }
 
-impl<Err> FromRequest<Err> for ByteBody {
+impl<St: State> FromRequest<St> for ByteBody {
     type Error = HttpError;
 
-    async fn from_request(req: &HttpRequest, payload: &mut Payload) -> Result<Self, Self::Error> {
+    async fn from_request(_: &St, req: &HttpRequest, payload: &mut Payload) -> Result<Self, Self::Error> {
         let max_size = req
             .app_state::<BodyConfig>()
             .map(|c| c.byte_limit)

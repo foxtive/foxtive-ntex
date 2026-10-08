@@ -9,7 +9,8 @@
 //! [`ShutdownSignal`] stored in the application state:
 //!
 //! ```rust,ignore
-//! async fn stop_handler(state: web::types::State<AppState>) -> HttpResponse {
+//! async fn stop_handler(req: HttpRequest) -> HttpResponse {
+//!     let state = req.app_state::<AppState>().unwrap();
 //!     if let Some(signal) = state.get::<ShutdownSignal>("shutdown_signal") {
 //!         signal.trigger();
 //!     }
@@ -211,7 +212,8 @@ impl Default for ShutdownRegistry {
 /// # Example
 ///
 /// ```rust,ignore
-/// async fn stop_handler(state: ntex::web::types::State<AppState>) -> ntex::web::HttpResponse {
+/// async fn stop_handler(req: ntex::web::HttpRequest) -> ntex::web::HttpResponse {
+///     let state = req.app_state::<AppState>().unwrap();
 ///     if let Some(signal) = state.get::<ShutdownSignal>("shutdown_signal") {
 ///         signal.trigger().await;
 ///     }

@@ -49,7 +49,6 @@ mod tests {
     use foxtive::prelude::{AppMessage, AppResult};
     use ntex::http::StatusCode;
     use ntex::http::error::BlockingError;
-    use ntex::web::WebResponseError;
 
     #[test]
     fn test_app_message_respond_success() {

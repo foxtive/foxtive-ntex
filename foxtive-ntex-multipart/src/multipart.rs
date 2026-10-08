@@ -6,7 +6,7 @@ use crate::file_validator::Validator;
 use crate::result::{MultipartError, MultipartResult, NtexMultipartError};
 use futures::StreamExt;
 use ntex::http::Payload;
-use ntex::web::{FromRequest, HttpRequest};
+use ntex::web::{FromRequest, HttpRequest, State};
 use ntex_multipart::Multipart as NtexMultipart;
 use std::collections::HashMap;
 use std::path::Path;
@@ -100,10 +100,11 @@ pub struct Multipart {
     pub(crate) total_payload_size: usize, // Track total bytes processed
 }
 
-impl<Err> FromRequest<Err> for Multipart {
+impl<St: State> FromRequest<St> for Multipart {
     type Error = MultipartError;
 
     async fn from_request(
+        _st: &St,
         req: &HttpRequest,
         payload: &mut Payload,
     ) -> Result<Multipart, Self::Error> {

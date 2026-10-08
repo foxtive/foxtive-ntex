@@ -31,7 +31,7 @@ where
 
     fn respond_undecorated_code(self, code: impl ResponseCodeContract) -> HttpResult {
         match self {
-            Ok(data) => Ok(HttpResponse::build(code.status()).json(&data)),
+            Ok(data) => Ok(HttpResponse::builder(code.status()).json(&data)),
             Err(err) => Err(HttpError::AppMessage(err)),
         }
     }
@@ -63,7 +63,7 @@ where
 
     fn respond_undecorated_code(self, code: impl ResponseCodeContract) -> HttpResult {
         match self {
-            Ok(data) => Ok(HttpResponse::build(code.status()).json(&data)),
+            Ok(data) => Ok(HttpResponse::builder(code.status()).json(&data)),
             Err(err) => Err(HttpError::AppMessage(match err {
                 BlockingError::Error(msg) => msg,
                 BlockingError::Canceled => internal_server_error!("Internal Server Error"),
@@ -79,7 +79,6 @@ mod tests {
     use foxtive::invalid;
     use ntex::http::StatusCode;
     use ntex::http::error::BlockingError;
-    use ntex::web::WebResponseError;
     use serde_json::json;
 
     #[test]

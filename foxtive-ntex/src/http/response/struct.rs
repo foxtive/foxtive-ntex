@@ -28,6 +28,6 @@ impl<T: Serialize> StructResponseExt for T {
     }
 
     fn respond_undecorated_code(self, code: impl ResponseCodeContract) -> HttpResult {
-        Ok(HttpResponse::build(code.status()).json(&self))
+        Ok(HttpResponse::builder(code.status()).json(&self))
     }
 }

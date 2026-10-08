@@ -63,7 +63,7 @@ fn build_health_response(report: &HealthReport) -> HttpResponse {
         "duration_ms": report.duration.as_millis(),
         "checks": checks,
     });
-    HttpResponse::build(http_status).json(&body)
+    HttpResponse::builder(http_status).json(&body)
 }
 
 /// Map a [`HealthStatus`] to an HTTP status code.
