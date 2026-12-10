@@ -1,6 +1,6 @@
 [package]
 name = "foxtive-ntex-multipart"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 license = "MIT"
 description = "Multipart form data parser for ntex"
@@ -12,21 +12,21 @@ default = []
 uuid = ["dep:uuid"]
 
 [dependencies]
-futures = { version = "0.3.34", default-features = false }
-ntex-multipart = "4"
+futures = { version = "0.3", default-features = false }
+ntex-multipart = "4.3"
 ntex = { workspace = true }
 foxtive = { workspace = true }
 thiserror = { workspace = true }
-serde_json = "1.0.151"
-uuid = { version = "1.27.0", default-features = false, features = ["v4"], optional = true }
-tokio = { version = "1.53.2", default-features = false, features = [
+serde_json = "1.0"
+uuid = { version = "1.29", default-features = false, features = ["v4"], optional = true }
+tokio = { version = "1.54", default-features = false, features = [
     "fs",
     "io-util",
 ] }
 
 [dev-dependencies]
-tokio = { version = "1.53.1", features = ["test-util", "macros"] }
-uuid = { version = "1.24.1", default-features = false, features = ["v4"] }
+tokio = { version = "1.54", features = ["test-util", "macros"] }
+uuid = { version = "1.29", default-features = false, features = ["v4"] }
 
 [[example]]
 name = "uuid"

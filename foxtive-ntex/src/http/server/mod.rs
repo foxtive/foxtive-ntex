@@ -101,10 +101,10 @@ where
     let app_for_server = app.clone();
     let server = web::HttpServer::new(async move |_| {
         let web_config = WebAppConfig::new()
-            .set_state(app_for_server.clone())
-            .set_state(ntex_json_config.clone())
-            .set_state(app_state.clone())
-            .set_state(body_config.clone());
+            .set_value(app_for_server.clone())
+            .set_value(ntex_json_config.clone())
+            .set_value(app_state.clone())
+            .set_value(body_config.clone());
 
         let app = web::App::new()
             .with_config(web_config)

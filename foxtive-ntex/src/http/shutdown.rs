@@ -10,7 +10,7 @@
 //!
 //! ```rust,ignore
 //! async fn stop_handler(req: HttpRequest) -> HttpResponse {
-//!     let state = req.app_state::<AppState>().unwrap();
+//!     let state = req.app_value::<AppState>().unwrap();
 //!     if let Some(signal) = state.get::<ShutdownSignal>("shutdown_signal") {
 //!         signal.trigger();
 //!     }
@@ -213,7 +213,7 @@ impl Default for ShutdownRegistry {
 ///
 /// ```rust,ignore
 /// async fn stop_handler(req: ntex::web::HttpRequest) -> ntex::web::HttpResponse {
-///     let state = req.app_state::<AppState>().unwrap();
+///     let state = req.app_value::<AppState>().unwrap();
 ///     if let Some(signal) = state.get::<ShutdownSignal>("shutdown_signal") {
 ///         signal.trigger().await;
 ///     }

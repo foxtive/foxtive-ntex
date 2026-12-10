@@ -2,6 +2,12 @@
 
 ------
 
+### 1.2.0
+
+* bump(ntex-multipart): to version 4.3
+* fix(error): handle `ntex_multipart::MultipartError` becoming `#[non_exhaustive]` — map the new `TooManyParts` variant and add an `Other(String)` catch-all to `NtexMultipartError`
+* deps: relax `futures`, `serde_json`, `uuid`, `tokio` pins to caret ranges
+
 ### 1.1.0
 
 * feat(ntex): add support for ntex v4

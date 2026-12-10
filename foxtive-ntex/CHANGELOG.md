@@ -2,6 +2,22 @@
 
 ------
 
+### 1.4.0 (2026-12-10)
+
+* bump(ntex): to version 4.12.3
+* bump(foxtive): to version 1.7.0
+* bump(jsonwebtoken): to version 12.0
+* bump(ntex-files): to version 4.8
+* bump(ntex-cors): to version 4.3
+* bump(ntex-tls): to version 4.3
+* bump(foxtive-ntex-multipart): to version 1.2
+* refactor(extractors,server): migrate deprecated `HttpRequest::app_state()` to `app_value()` and `WebAppConfig::set_state()` to `set_value()` (deprecated since ntex 4.7.0)
+* fix(jwt): handle `DecodingKey::from_secret()` / `EncodingKey::from_secret()` now returning `Result` in jsonwebtoken 12
+* refactor(features): remove unused `strum` optional dependency and its feature flag
+* style: apply `cargo fmt` across long `from_request` signatures
+
+Note: the `strum` feature was removed. It was a no-op (never referenced in code); downstream configs enabling `foxtive-ntex/strum` should drop it.
+
 ### 1.3.0 (2026-10-07)
 
 * **BREAKING** fix(server): remove call to `foxtive::setup::load_environment_variables()` which is now crate-private in foxtive 1.4.0

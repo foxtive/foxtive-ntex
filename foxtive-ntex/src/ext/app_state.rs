@@ -8,12 +8,12 @@ use std::sync::Arc;
 /// Requires that `Arc<App>` was registered as ntex state via
 /// `.state(app.clone())`.
 pub fn app_from_req(req: &HttpRequest) -> Option<&Arc<App>> {
-    req.app_state::<Arc<App>>()
+    req.app_value::<Arc<App>>()
 }
 
 /// Get a reference to the ntex `AppState` from an ntex request.
 pub fn app_state_from_req(req: &HttpRequest) -> Option<&AppState> {
-    req.app_state::<AppState>()
+    req.app_value::<AppState>()
 }
 
 /// Get a reference to a custom service registered in the foxtive `App` DI container.

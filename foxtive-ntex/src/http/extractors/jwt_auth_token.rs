@@ -30,11 +30,9 @@ impl JwtAuthToken {
         secret: &str,
         validation: &Validation,
     ) -> AppResult<T> {
-        match decode::<T>(
-            &self.token,
-            &DecodingKey::from_secret(secret.as_bytes()),
-            validation,
-        ) {
+        let key = DecodingKey::from_secret(secret.as_bytes())
+            .map_err(|e| AppMessage::invalid(e.to_string()))?;
+        match decode::<T>(&self.token, &key, validation) {
             Ok(TokenData { claims, .. }) => Ok(claims),
             Err(e) => {
                 error!("JWT decode error: {e:?}");
@@ -112,12 +110,8 @@ mod tests {
     }
 
     fn create_jwt(secret: &str, claims: &TestClaims) -> String {
-        encode(
-            &Header::default(),
-            claims,
-            &EncodingKey::from_secret(secret.as_bytes()),
-        )
-        .unwrap()
+        let key = EncodingKey::from_secret(secret.as_bytes()).unwrap();
+        encode(&Header::default(), claims, &key).unwrap()
     }
 
     fn jwt_req_with_header(token: &str) -> HttpRequest {
