@@ -14,7 +14,7 @@ use std::sync::Arc;
 /// Returns HTTP 200 when all checks are healthy, or HTTP 503 when any
 /// check is degraded or unhealthy.
 pub async fn health_handler(req: HttpRequest) -> HttpResponse {
-    let app = match req.app_state::<Arc<App>>() {
+    let app = match req.app_value::<Arc<App>>() {
         Some(app) => app,
         None => {
             let body = serde_json::json!({

@@ -77,6 +77,10 @@ pub enum NtexMultipartError {
     UnknownField(String),
     #[error("Blocking error: {0}")]
     Blocking(String),
+    #[error("Multipart form has too many parts")]
+    TooManyParts,
+    #[error("Unknown ntex multipart error: {0}")]
+    Other(String),
 }
 
 impl From<ntex_multipart::MultipartError> for NtexMultipartError {
@@ -102,6 +106,8 @@ impl From<ntex_multipart::MultipartError> for NtexMultipartError {
             E::MissingField(s) => Self::MissingField(s),
             E::UnknownField(s) => Self::UnknownField(s),
             E::Blocking(e) => Self::Blocking(e.to_string()),
+            E::TooManyParts => Self::TooManyParts,
+            other => Self::Other(other.to_string()),
         }
     }
 }

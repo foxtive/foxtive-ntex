@@ -6,13 +6,13 @@
 //!   curl http://localhost:3000/stop       (via ShutdownSignal)
 //!   curl http://localhost:3000/app-stop   (via app.shutdown())
 
-use foxtive::prelude::*;
 use foxtive::App;
 use foxtive::Environment;
+use foxtive::prelude::*;
 use foxtive_ntex::http::response::ext::StructResponseExt;
 use foxtive_ntex::http::{HttpResult, Method};
 use foxtive_ntex::{AppState, ServerBuilder, ShutdownSignal};
-use ntex::web::{get, HttpRequest};
+use ntex::web::{HttpRequest, get};
 use std::sync::Arc;
 
 #[ntex::main]
@@ -67,7 +67,7 @@ async fn index(_req: HttpRequest) -> HttpResult {
 async fn stop(req: HttpRequest) -> HttpResult {
     println!("[/stop] Shutdown requested via ShutdownSignal");
 
-    let state = req.app_state::<AppState>().unwrap();
+    let state = req.app_value::<AppState>().unwrap();
     if let Some(signal) = state.get::<ShutdownSignal>("shutdown_signal")
         && signal.trigger().await
     {
@@ -85,7 +85,7 @@ async fn stop(req: HttpRequest) -> HttpResult {
 async fn app_stop(req: HttpRequest) -> HttpResult {
     println!("[/app-stop] Shutdown requested via app.shutdown()");
 
-    let app = req.app_state::<Arc<App>>().unwrap().clone();
+    let app = req.app_value::<Arc<App>>().unwrap().clone();
     ntex::rt::spawn(async move {
         ntex::time::sleep(ntex::time::Millis(100)).await;
         app.shutdown().await;

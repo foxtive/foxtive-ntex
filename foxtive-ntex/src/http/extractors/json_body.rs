@@ -38,7 +38,7 @@ impl<T: DeserializeOwned, St: State> FromRequest<St> for JsonBody<T> {
         payload: &mut Payload,
     ) -> Result<JsonBody<T>, Self::Error> {
         let max_size = req
-            .app_state::<BodyConfig>()
+            .app_value::<BodyConfig>()
             .map(|c| c.json_limit)
             .unwrap_or(262_144);
         let mut bytes = BytesMut::new();

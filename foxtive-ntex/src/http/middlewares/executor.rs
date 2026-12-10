@@ -106,7 +106,7 @@ where
         // Emit HTTP request metrics
         let duration = start.elapsed();
         let success = response.status().is_success() || response.status().is_redirection();
-        if let Some(app) = response.request().app_state::<Arc<App>>()
+        if let Some(app) = response.request().app_value::<Arc<App>>()
             && let Some(metrics) = app.metrics()
         {
             metrics.record(&InfraEvent::OperationCompleted {
