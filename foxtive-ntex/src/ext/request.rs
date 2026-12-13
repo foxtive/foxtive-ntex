@@ -4,8 +4,12 @@ use ntex::util::Bytes;
 use ntex::web::HttpRequest;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use tracing::debug;
+
+const X_REAL_IP: header::HeaderName = header::HeaderName::from_static("x-real-ip");
+const X_FORWARDED_FOR: header::HeaderName = header::HeaderName::from_static("x-forwarded-for");
 
 use crate::http::extractors::ClientInfo;
 use foxtive::App;
@@ -99,15 +103,88 @@ impl RequestExt for HttpRequest {
     }
 
     fn ip(&self) -> Option<String> {
+        if peer_trusted(self) {
+            let headers = self.headers();
+            let header_ip = headers
+                .get(X_REAL_IP)
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .or_else(|| {
+                    headers
+                        .get(X_FORWARDED_FOR)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.split(',').next())
+                        .map(str::trim)
+                        .filter(|v| !v.is_empty())
+                });
+            if let Some(ip) = header_ip {
+                return Some(strip_port(ip));
+            }
+        }
+
         self.connection_info()
             .remote()
-            .map(|v| v.to_string())
-            .or_else(|| self.peer_addr().map(|s| s.to_string()))
+            .map(strip_port)
+            .or_else(|| self.peer_addr().map(|a| strip_port(&a.to_string())))
     }
 
     fn user_agent(&self) -> Option<String> {
         self.headers()
             .get(header::USER_AGENT)
             .map(|ua| ua.to_str().unwrap().to_string())
+    }
+}
+
+fn peer_trusted(req: &HttpRequest) -> bool {
+    match req.peer_addr() {
+        Some(addr) => {
+            let ip = addr.ip();
+            ip.is_loopback() || ip.is_unspecified() || is_private(ip)
+        }
+        None => true,
+    }
+}
+
+fn is_private(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => ip.is_private(),
+        IpAddr::V6(ip) => ip.is_unique_local() || ip.is_unicast_link_local(),
+    }
+}
+
+fn strip_port(value: &str) -> String {
+    value
+        .parse::<SocketAddr>()
+        .map_or_else(|_| value.to_owned(), |addr| addr.ip().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_private, strip_port};
+
+    #[test]
+    fn v4_socket_addr_loses_port() {
+        assert_eq!(strip_port("192.168.95.1:54321"), "192.168.95.1");
+    }
+
+    #[test]
+    fn v6_socket_addr_loses_port() {
+        assert_eq!(strip_port("[2001:db8::1]:8080"), "2001:db8::1");
+    }
+
+    #[test]
+    fn bare_addresses_pass_through() {
+        assert_eq!(strip_port("::1"), "::1");
+        assert_eq!(strip_port("203.0.113.7"), "203.0.113.7");
+    }
+
+    #[test]
+    fn private_ranges_detect() {
+        assert!(is_private("10.0.0.3".parse().unwrap()));
+        assert!(is_private("192.168.95.1".parse().unwrap()));
+        assert!(is_private("fd00::1".parse().unwrap()));
+        assert!(!is_private("203.0.113.7".parse().unwrap()));
+        assert!(!is_private("2606:4700:4700::1111".parse().unwrap()));
     }
 }
